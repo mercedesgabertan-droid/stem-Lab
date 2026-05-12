@@ -1,0 +1,1645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STEM Lab Mission – Interactive Puzzle Game</title>
+<style>
+/* ============================================================
+   STEM LAB MISSION – STYLESHEET
+   Teacher can edit colors in the :root section below
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Exo+2:wght@300;400;600;700&display=swap');
+
+/* ============================================================
+   CSS CUSTOM PROPERTIES – Teacher Editable Colors & Fonts
+   ============================================================ */
+:root {
+  --bg-dark:        #050d1a;
+  --bg-panel:       #0a1628;
+  --bg-card:        #0f1f3d;
+  --accent-blue:    #00c8ff;
+  --accent-green:   #00ffaa;
+  --accent-gold:    #ffd700;
+  --accent-red:     #ff4466;
+  --accent-purple:  #a855f7;
+  --text-primary:   #e8f4ff;
+  --text-secondary: #7ba7c9;
+  --border-glow:    rgba(0,200,255,0.3);
+  --font-display:   'Orbitron', monospace;
+  --font-body:      'Exo 2', sans-serif;
+  --radius:         12px;
+  --transition:     0.25s ease;
+}
+
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-body);
+  background: var(--bg-dark);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* ============================================================
+   ANIMATED PARTICLE BACKGROUND
+   ============================================================ */
+#particles-canvas {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+}
+
+/* ============================================================
+   SCREENS SYSTEM
+   ============================================================ */
+.screen {
+  display: none; position: relative; z-index: 1;
+  min-height: 100vh; padding: 20px;
+  animation: screenIn 0.4s ease;
+}
+.screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+@keyframes screenIn { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+
+/* ============================================================
+   MAIN MENU
+   ============================================================ */
+.menu-container {
+  text-align: center; max-width: 600px; width: 100%;
+}
+.logo-section { margin-bottom: 40px; }
+.logo-icon {
+  font-size: 72px; display: block; margin-bottom: 10px;
+  animation: floatIcon 3s ease-in-out infinite;
+  filter: drop-shadow(0 0 20px var(--accent-blue));
+}
+@keyframes floatIcon {
+  0%,100% { transform: translateY(0); }
+  50%      { transform: translateY(-12px); }
+}
+.game-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 5vw, 3rem);
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-green));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: none;
+  letter-spacing: 2px;
+}
+.game-subtitle {
+  font-size: 1rem; color: var(--text-secondary); margin-top: 6px; letter-spacing: 3px;
+  text-transform: uppercase;
+}
+.menu-buttons { display: flex; flex-direction: column; gap: 14px; }
+.btn {
+  padding: 14px 32px;
+  border: none; border-radius: var(--radius);
+  font-family: var(--font-display); font-size: 0.85rem; font-weight: 600;
+  letter-spacing: 1.5px; text-transform: uppercase;
+  cursor: pointer; transition: var(--transition);
+  position: relative; overflow: hidden;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent-blue), #0066cc);
+  color: #fff;
+  box-shadow: 0 0 20px rgba(0,200,255,0.4);
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 30px rgba(0,200,255,0.6); }
+.btn-secondary {
+  background: transparent;
+  border: 2px solid var(--accent-green);
+  color: var(--accent-green);
+}
+.btn-secondary:hover { background: rgba(0,255,170,0.1); transform: translateY(-2px); }
+.btn-ghost {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  color: var(--text-secondary);
+}
+.btn-ghost:hover { background: rgba(255,255,255,0.1); color: var(--text-primary); }
+.btn-danger {
+  background: linear-gradient(135deg, var(--accent-red), #aa0033);
+  color: #fff;
+}
+.btn-gold {
+  background: linear-gradient(135deg, var(--accent-gold), #cc8800);
+  color: #000; font-weight: 700;
+}
+.btn:active { transform: scale(0.97); }
+
+/* Level select badges */
+.level-badges { display: flex; gap: 12px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+.level-badge {
+  padding: 8px 20px;
+  border-radius: 30px; font-size: 0.75rem; font-family: var(--font-display);
+  border: 1px solid var(--border-glow);
+  background: rgba(0,200,255,0.07);
+  color: var(--accent-blue); letter-spacing: 1px;
+}
+
+/* ============================================================
+   GLASS CARD PANEL
+   ============================================================ */
+.panel {
+  background: rgba(10,22,40,0.85);
+  border: 1px solid var(--border-glow);
+  border-radius: 20px;
+  backdrop-filter: blur(12px);
+  padding: 32px;
+  box-shadow: 0 0 40px rgba(0,200,255,0.08), inset 0 1px 0 rgba(255,255,255,0.05);
+  max-width: 720px; width: 100%;
+}
+.panel-title {
+  font-family: var(--font-display); font-size: 1.3rem; font-weight: 600;
+  color: var(--accent-blue); margin-bottom: 20px;
+  display: flex; align-items: center; gap: 10px;
+}
+
+/* ============================================================
+   HUD – In-Game Header
+   ============================================================ */
+#game-screen { padding: 16px; }
+.hud {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 10px;
+  background: rgba(0,200,255,0.05);
+  border: 1px solid var(--border-glow);
+  border-radius: var(--radius);
+  padding: 10px 20px; margin-bottom: 16px;
+  max-width: 900px; width: 100%;
+}
+.hud-item { display: flex; flex-direction: column; align-items: center; }
+.hud-label { font-size: 0.6rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 2px; }
+.hud-value {
+  font-family: var(--font-display); font-size: 1.1rem; font-weight: 600; color: var(--accent-blue);
+}
+.hud-timer { color: var(--accent-green); }
+.hud-timer.warning { color: var(--accent-gold); animation: pulse 1s infinite; }
+.hud-timer.danger  { color: var(--accent-red);  animation: pulse 0.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+
+.progress-bar-wrap {
+  max-width: 900px; width: 100%;
+  background: rgba(255,255,255,0.07);
+  border-radius: 30px; height: 8px; overflow: hidden; margin-bottom: 12px;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-blue), var(--accent-green));
+  border-radius: 30px;
+  transition: width 0.5s ease;
+}
+
+/* ============================================================
+   GAME AREA
+   ============================================================ */
+.game-area {
+  max-width: 900px; width: 100%;
+  display: flex; flex-direction: column; align-items: center; gap: 20px;
+}
+.question-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-glow);
+  border-radius: 16px; padding: 24px;
+  width: 100%; text-align: center;
+}
+.question-num {
+  font-size: 0.7rem; color: var(--text-secondary); text-transform: uppercase;
+  letter-spacing: 2px; margin-bottom: 8px;
+}
+.question-text {
+  font-size: clamp(1rem, 2.5vw, 1.25rem); font-weight: 600;
+  color: var(--text-primary); line-height: 1.5;
+}
+.hint-btn {
+  margin-top: 12px; padding: 6px 16px; font-size: 0.75rem;
+  background: rgba(168,85,247,0.15); border: 1px solid rgba(168,85,247,0.4);
+  color: var(--accent-purple); border-radius: 20px; cursor: pointer;
+  transition: var(--transition);
+}
+.hint-btn:hover { background: rgba(168,85,247,0.3); }
+.hint-text { font-size: 0.8rem; color: var(--accent-purple); margin-top: 8px; }
+
+/* Drag items pool */
+.drag-pool {
+  display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+  padding: 16px;
+  background: rgba(0,0,0,0.2);
+  border: 1px dashed rgba(255,255,255,0.1);
+  border-radius: var(--radius); width: 100%;
+}
+.drag-item {
+  padding: 10px 18px;
+  background: linear-gradient(135deg, rgba(0,200,255,0.15), rgba(0,255,170,0.1));
+  border: 1px solid rgba(0,200,255,0.4);
+  border-radius: 8px; cursor: grab;
+  font-size: 0.85rem; font-weight: 600; color: var(--text-primary);
+  transition: var(--transition);
+  user-select: none;
+  touch-action: none;
+  animation: popIn 0.3s ease;
+}
+.drag-item:hover { transform: translateY(-3px); box-shadow: 0 4px 16px rgba(0,200,255,0.3); }
+.drag-item.dragging { opacity: 0.45; transform: scale(0.95); cursor: grabbing; }
+.drag-item.placed { opacity: 0; pointer-events: none; }
+
+/* Drop zones */
+.drop-zones { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; width: 100%; }
+.drop-zone {
+  min-width: 160px; min-height: 64px; flex: 1;
+  border: 2px dashed rgba(0,200,255,0.3);
+  border-radius: var(--radius); padding: 12px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; transition: var(--transition);
+  position: relative;
+}
+.drop-zone-label {
+  font-size: 0.7rem; color: var(--text-secondary); text-transform: uppercase;
+  letter-spacing: 1.5px; margin-bottom: 6px;
+}
+.drop-zone.drag-over {
+  border-color: var(--accent-green);
+  background: rgba(0,255,170,0.08);
+  transform: scale(1.02);
+}
+.drop-zone .placed-item {
+  padding: 8px 14px; border-radius: 6px;
+  font-size: 0.8rem; font-weight: 600;
+  background: rgba(0,200,255,0.2); color: var(--accent-blue);
+  border: 1px solid rgba(0,200,255,0.4);
+}
+.drop-zone.correct-zone { border-color: var(--accent-green); background: rgba(0,255,170,0.08); }
+.drop-zone.incorrect-zone { border-color: var(--accent-red); background: rgba(255,68,102,0.08); animation: shake 0.4s ease; }
+
+/* Sequence puzzle */
+.sequence-list { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.sequence-slot {
+  display: flex; align-items: center; gap: 12px;
+  background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.15);
+  border-radius: var(--radius); padding: 12px 16px; min-height: 52px;
+  transition: var(--transition);
+}
+.sequence-slot .slot-num {
+  font-family: var(--font-display); font-size: 0.9rem; color: var(--text-secondary);
+  width: 24px; flex-shrink: 0;
+}
+.sequence-slot.drag-over { border-color: var(--accent-green); background: rgba(0,255,170,0.05); }
+.sequence-slot .placed-item { font-size: 0.85rem; font-weight: 600; color: var(--text-primary); }
+
+/* Category puzzle */
+.category-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; width: 100%; }
+.category-zone {
+  border: 2px dashed rgba(0,200,255,0.25); border-radius: var(--radius);
+  padding: 14px; min-height: 100px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  transition: var(--transition);
+}
+.category-zone-title {
+  font-family: var(--font-display); font-size: 0.75rem; font-weight: 600;
+  letter-spacing: 1px;
+}
+.cat-S .category-zone-title { color: #00d4ff; }
+.cat-T .category-zone-title { color: #a855f7; }
+.cat-E .category-zone-title { color: #f97316; }
+.cat-M .category-zone-title { color: #22c55e; }
+.cat-S { border-color: rgba(0,212,255,0.3); }
+.cat-T { border-color: rgba(168,85,247,0.3); }
+.cat-E { border-color: rgba(249,115,22,0.3); }
+.cat-M { border-color: rgba(34,197,94,0.3); }
+.category-zone.drag-over { transform: scale(1.02); background: rgba(255,255,255,0.05); }
+.category-chip {
+  padding: 6px 12px; border-radius: 6px; font-size: 0.78rem; font-weight: 600;
+  text-align: center; width: 100%;
+}
+.cat-S .category-chip { background: rgba(0,212,255,0.15); color: #00d4ff; }
+.cat-T .category-chip { background: rgba(168,85,247,0.15); color: #a855f7; }
+.cat-E .category-chip { background: rgba(249,115,22,0.15); color: #f97316; }
+.cat-M .category-chip { background: rgba(34,197,94,0.15); color: #22c55e; }
+
+/* Check button */
+.check-btn {
+  padding: 12px 36px;
+  background: linear-gradient(135deg, var(--accent-green), #009966);
+  border: none; border-radius: var(--radius);
+  font-family: var(--font-display); font-size: 0.85rem; font-weight: 600;
+  color: #000; cursor: pointer; letter-spacing: 1px; text-transform: uppercase;
+  transition: var(--transition); box-shadow: 0 0 20px rgba(0,255,170,0.3);
+}
+.check-btn:hover { transform: translateY(-2px); box-shadow: 0 0 30px rgba(0,255,170,0.5); }
+.check-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+/* Feedback toast */
+.feedback-toast {
+  position: fixed; top: 80px; left: 50%; transform: translateX(-50%) translateY(-20px);
+  padding: 14px 28px; border-radius: 30px;
+  font-family: var(--font-display); font-size: 0.9rem; font-weight: 600;
+  opacity: 0; pointer-events: none; z-index: 1000;
+  transition: all 0.3s ease; white-space: nowrap;
+}
+.feedback-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.feedback-toast.correct { background: var(--accent-green); color: #000; }
+.feedback-toast.incorrect { background: var(--accent-red); color: #fff; }
+
+/* ============================================================
+   INSTRUCTIONS SCREEN
+   ============================================================ */
+.instructions-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 20px 0; }
+.instruction-card {
+  background: rgba(0,200,255,0.06); border: 1px solid var(--border-glow);
+  border-radius: var(--radius); padding: 16px; text-align: center;
+}
+.instruction-icon { font-size: 2rem; margin-bottom: 8px; }
+.instruction-title { font-family: var(--font-display); font-size: 0.8rem; color: var(--accent-blue); margin-bottom: 6px; }
+.instruction-desc { font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5; }
+
+/* ============================================================
+   SCORE HISTORY SCREEN
+   ============================================================ */
+.score-table { width: 100%; border-collapse: collapse; }
+.score-table th, .score-table td { padding: 10px 14px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 0.85rem; }
+.score-table th { color: var(--accent-blue); font-family: var(--font-display); font-size: 0.75rem; letter-spacing: 1px; }
+.score-table td { color: var(--text-primary); }
+.no-scores { text-align: center; color: var(--text-secondary); padding: 30px; }
+
+/* ============================================================
+   END SCREEN
+   ============================================================ */
+.end-container { text-align: center; max-width: 600px; }
+.achievement-badge {
+  display: inline-block; padding: 10px 28px;
+  border-radius: 30px;
+  background: linear-gradient(135deg, rgba(255,215,0,0.2), rgba(255,150,0,0.2));
+  border: 1px solid var(--accent-gold);
+  color: var(--accent-gold);
+  font-family: var(--font-display); font-size: 0.85rem; font-weight: 600;
+  margin-bottom: 20px; letter-spacing: 1px;
+}
+.end-score-display {
+  font-family: var(--font-display); font-size: clamp(3rem, 10vw, 5rem);
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-green));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.end-stats { display: flex; gap: 24px; justify-content: center; margin: 24px 0; flex-wrap: wrap; }
+.end-stat { text-align: center; }
+.end-stat-val { font-family: var(--font-display); font-size: 1.4rem; color: var(--accent-green); }
+.end-stat-label { font-size: 0.7rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1px; }
+.end-buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 24px; }
+.confetti-container { position: fixed; inset: 0; pointer-events: none; z-index: 900; }
+
+/* ============================================================
+   LEVEL TRANSITION
+   ============================================================ */
+.level-transition {
+  display: none; position: fixed; inset: 0; z-index: 800;
+  background: var(--bg-dark);
+  flex-direction: column; align-items: center; justify-content: center;
+  text-align: center;
+}
+.level-transition.active { display: flex; animation: fadeInOut 2.5s ease forwards; }
+@keyframes fadeInOut {
+  0%   { opacity: 0; }
+  20%  { opacity: 1; }
+  80%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+.level-transition-title {
+  font-family: var(--font-display); font-size: clamp(2rem, 6vw, 3.5rem);
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-green));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  margin-bottom: 12px;
+}
+
+/* ============================================================
+   TEACHER SETTINGS SCREEN
+   ============================================================ */
+.settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.settings-card { background: rgba(0,200,255,0.04); border: 1px solid var(--border-glow); border-radius: var(--radius); padding: 18px; }
+.settings-card h3 { font-family: var(--font-display); font-size: 0.8rem; color: var(--accent-blue); margin-bottom: 12px; letter-spacing: 1px; }
+.settings-card p { font-size: 0.78rem; color: var(--text-secondary); line-height: 1.6; }
+.settings-card code { background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 4px; color: var(--accent-green); font-size: 0.75rem; }
+
+/* ============================================================
+   ANIMATIONS
+   ============================================================ */
+@keyframes shake {
+  0%,100%{transform:translateX(0);}
+  20%{transform:translateX(-8px);}
+  40%{transform:translateX(8px);}
+  60%{transform:translateX(-5px);}
+  80%{transform:translateX(5px);}
+}
+@keyframes popIn {
+  0%{transform:scale(0.8);opacity:0;}
+  100%{transform:scale(1);opacity:1;}
+}
+@keyframes correctPop {
+  0%{transform:scale(1);}
+  50%{transform:scale(1.15);}
+  100%{transform:scale(1);}
+}
+.correct-anim { animation: correctPop 0.4s ease; border-color: var(--accent-green) !important; }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 600px) {
+  .panel { padding: 20px; }
+  .category-grid { grid-template-columns: 1fr 1fr; }
+  .hud { justify-content: center; }
+  .drop-zones { flex-direction: column; }
+  .drop-zone { min-width: 100%; }
+}
+
+/* Scrollable panels */
+.panel.scrollable { max-height: 80vh; overflow-y: auto; }
+.panel.scrollable::-webkit-scrollbar { width: 6px; }
+.panel.scrollable::-webkit-scrollbar-thumb { background: var(--accent-blue); border-radius: 3px; }
+
+/* Keyboard focus */
+:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 3px; border-radius: 4px; }
+
+/* Nav back btn */
+.nav-back { position: absolute; top: 20px; left: 20px; }
+</style>
+</head>
+<body>
+
+<!-- ========================================================
+     CANVAS FOR PARTICLES
+     ======================================================== -->
+<canvas id="particles-canvas"></canvas>
+
+<!-- ========================================================
+     FEEDBACK TOAST
+     ======================================================== -->
+<div class="feedback-toast" id="feedback-toast"></div>
+
+<!-- ========================================================
+     LEVEL TRANSITION OVERLAY
+     ======================================================== -->
+<div class="level-transition" id="level-transition">
+  <div style="font-size:3rem;margin-bottom:12px;">🚀</div>
+  <div class="level-transition-title" id="transition-title">Level Complete!</div>
+  <div style="color:var(--text-secondary);font-size:0.9rem;" id="transition-sub">Preparing next mission…</div>
+</div>
+
+<!-- ========================================================
+     CONFETTI CONTAINER
+     ======================================================== -->
+<div class="confetti-container" id="confetti-container"></div>
+
+<!-- ============================================================
+     SCREEN 1 – MAIN MENU
+     ============================================================ -->
+<section class="screen active" id="screen-menu">
+  <div class="menu-container">
+    <div class="logo-section">
+      <span class="logo-icon">🔬</span>
+      <h1 class="game-title">STEM LAB MISSION</h1>
+      <p class="game-subtitle">Interactive Puzzle Game</p>
+    </div>
+    <div class="menu-buttons">
+      <button class="btn btn-primary" onclick="startGame()">▶ Start Mission</button>
+      <button class="btn btn-secondary" onclick="showScreen('screen-instructions')">📋 Instructions</button>
+      <button class="btn btn-ghost" onclick="showScreen('screen-scores')">🏆 Score History</button>
+      <button class="btn btn-ghost" onclick="showScreen('screen-teacher')">⚙️ Teacher Settings</button>
+    </div>
+    <div class="level-badges" style="margin-top:24px;">
+      <span class="level-badge">🔤 Level 1 – Vocabulary</span>
+      <span class="level-badge">⚗️ Level 2 – Lab Procedure</span>
+      <span class="level-badge">🧩 Level 3 – STEM Challenge</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     SCREEN 2 – INSTRUCTIONS
+     ============================================================ -->
+<section class="screen" id="screen-instructions">
+  <button class="btn btn-ghost nav-back" onclick="showScreen('screen-menu')">← Back</button>
+  <div class="panel scrollable">
+    <div class="panel-title">📋 How to Play</div>
+    <div class="instructions-grid">
+      <div class="instruction-card">
+        <div class="instruction-icon">🖱️</div>
+        <div class="instruction-title">Drag & Drop</div>
+        <div class="instruction-desc">Drag STEM terms or steps and drop them into the correct zones. Touch works on mobile!</div>
+      </div>
+      <div class="instruction-card">
+        <div class="instruction-icon">⏱️</div>
+        <div class="instruction-title">Beat the Clock</div>
+        <div class="instruction-desc">You have 3 minutes per level. Finish faster for time-bonus points!</div>
+      </div>
+      <div class="instruction-card">
+        <div class="instruction-icon">✅</div>
+        <div class="instruction-title">Check Answers</div>
+        <div class="instruction-desc">Press "Check Answer" after placing items. Get instant feedback!</div>
+      </div>
+      <div class="instruction-card">
+        <div class="instruction-icon">💡</div>
+        <div class="instruction-title">Use Hints</div>
+        <div class="instruction-desc">Stuck? Click the hint button. Hints cost 5 points but keep you moving!</div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:16px;">
+      <div class="panel-title" style="font-size:1rem;">🏅 Scoring System</div>
+      <p style="color:var(--text-secondary);font-size:0.85rem;line-height:1.8;">
+        ✅ Correct Answer: <strong style="color:var(--accent-green);">+20 points</strong><br>
+        ❌ Wrong Answer: <strong style="color:var(--accent-red);">No penalty (try again)</strong><br>
+        ⚡ Time Bonus: <strong style="color:var(--accent-gold);">Up to +30 points</strong> based on remaining time<br>
+        💡 Hint Used: <strong style="color:var(--accent-purple);">-5 points</strong>
+      </p>
+    </div>
+    <div class="panel" style="margin-top:16px;">
+      <div class="panel-title" style="font-size:1rem;">🏆 Achievement Titles</div>
+      <p style="color:var(--text-secondary);font-size:0.85rem;line-height:1.8;">
+        🌱 <strong style="color:var(--accent-blue);">STEM Explorer</strong> – Score 0–119<br>
+        🔬 <strong style="color:var(--accent-green);">Lab Innovator</strong> – Score 120–179<br>
+        🚀 <strong style="color:var(--accent-gold);">Master Scientist</strong> – Score 180+
+      </p>
+    </div>
+    <button class="btn btn-primary" onclick="startGame()" style="margin-top:20px;width:100%;">▶ Start Mission</button>
+  </div>
+</section>
+
+<!-- ============================================================
+     SCREEN 3 – SCORE HISTORY
+     ============================================================ -->
+<section class="screen" id="screen-scores">
+  <button class="btn btn-ghost nav-back" onclick="showScreen('screen-menu')">← Back</button>
+  <div class="panel scrollable" style="min-width:min(620px,95vw);">
+    <div class="panel-title">🏆 Score History</div>
+    <div id="score-history-content"></div>
+    <button class="btn btn-danger" onclick="clearScores()" style="margin-top:16px;">🗑️ Clear History</button>
+  </div>
+</section>
+
+<!-- ============================================================
+     SCREEN 4 – TEACHER SETTINGS
+     ============================================================ -->
+<section class="screen" id="screen-teacher">
+  <button class="btn btn-ghost nav-back" onclick="showScreen('screen-menu')">← Back</button>
+  <div class="panel scrollable">
+    <div class="panel-title">⚙️ Teacher Customization Guide</div>
+    <div class="settings-grid">
+      <div class="settings-card">
+        <h3>📝 Edit Questions</h3>
+        <p>Open the JavaScript section marked<br><code>// TEACHER EDITABLE CONTENT AREA</code><br>Edit the <code>GAME_DATA</code> object to change questions, answers, and hints.</p>
+      </div>
+      <div class="settings-card">
+        <h3>⏱️ Change Timer</h3>
+        <p>Find <code>TIMER_SECONDS: 180</code> in the editable section. Change to any value in seconds (e.g. <code>120</code> for 2 min).</p>
+      </div>
+      <div class="settings-card">
+        <h3>🎨 Edit Colors</h3>
+        <p>Edit the <code>:root { }</code> CSS block near the top of the file. Change <code>--accent-blue</code>, <code>--accent-green</code>, etc.</p>
+      </div>
+      <div class="settings-card">
+        <h3>🏅 Change Scoring</h3>
+        <p>Find <code>POINTS_CORRECT</code>, <code>POINTS_HINT_PENALTY</code>, and <code>POINTS_TIME_BONUS_MAX</code> in the editable section.</p>
+      </div>
+      <div class="settings-card">
+        <h3>➕ Add More Levels</h3>
+        <p>Duplicate an entry in the <code>GAME_DATA.levels</code> array. Copy the level format, change <code>type</code> and <code>questions</code>.</p>
+      </div>
+      <div class="settings-card">
+        <h3>🔄 Change Topics</h3>
+        <p>Replace <code>term</code>, <code>definition</code>, <code>items</code> arrays in each level's questions with your own content. Works for any subject!</p>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:16px;">
+      <div class="panel-title" style="font-size:1rem;">🚀 Future Upgrade Ideas</div>
+      <p style="color:var(--text-secondary);font-size:0.82rem;line-height:1.9;">
+        🌐 <strong style="color:var(--text-primary);">Online Rankings:</strong> Connect to a backend (Firebase/Supabase) to store scores globally.<br>
+        👥 <strong style="color:var(--text-primary);">Multiplayer Mode:</strong> Add WebSockets for real-time classroom competitions.<br>
+        🤖 <strong style="color:var(--text-primary);">AI-Generated Questions:</strong> Use the Claude API to dynamically generate new STEM puzzles.<br>
+        🎵 <strong style="color:var(--text-primary);">Sound Effects:</strong> Add Audio() calls in the feedback functions for click sounds and music.<br>
+        📊 <strong style="color:var(--text-primary);">Teacher Dashboard:</strong> Track class-wide analytics using a shared backend.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     SCREEN 5 – GAME SCREEN
+     ============================================================ -->
+<section class="screen" id="game-screen">
+  <!-- HUD -->
+  <div class="hud">
+    <div class="hud-item">
+      <span class="hud-label">Level</span>
+      <span class="hud-value" id="hud-level">1</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">Question</span>
+      <span class="hud-value" id="hud-question">1 / 3</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">Score</span>
+      <span class="hud-value" id="hud-score">0</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">Time</span>
+      <span class="hud-value hud-timer" id="hud-timer">3:00</span>
+    </div>
+    <div class="hud-item">
+      <button class="btn btn-ghost" onclick="pauseToMenu()" style="padding:6px 14px;font-size:0.7rem;">✕ Exit</button>
+    </div>
+  </div>
+  <!-- Progress Bar -->
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="progress-bar" style="width:0%"></div>
+  </div>
+  <!-- Game Area -->
+  <div class="game-area" id="game-area"></div>
+</section>
+
+<!-- ============================================================
+     SCREEN 6 – END SCREEN
+     ============================================================ -->
+<section class="screen" id="screen-end">
+  <div class="end-container">
+    <div class="achievement-badge" id="end-achievement">🏆 Master Scientist</div>
+    <div style="font-family:var(--font-display);font-size:1.1rem;color:var(--text-secondary);margin-bottom:8px;">MISSION COMPLETE</div>
+    <div class="end-score-display" id="end-score">0</div>
+    <div style="color:var(--text-secondary);margin-bottom:16px;">Total Points</div>
+    <div class="end-stats">
+      <div class="end-stat">
+        <div class="end-stat-val" id="end-accuracy">0%</div>
+        <div class="end-stat-label">Accuracy</div>
+      </div>
+      <div class="end-stat">
+        <div class="end-stat-val" id="end-time-bonus">0</div>
+        <div class="end-stat-label">Time Bonus</div>
+      </div>
+      <div class="end-stat">
+        <div class="end-stat-val" id="end-correct">0/9</div>
+        <div class="end-stat-label">Correct</div>
+      </div>
+    </div>
+    <div class="end-buttons">
+      <button class="btn btn-primary" onclick="startGame()">🔄 Play Again</button>
+      <button class="btn btn-ghost" onclick="showScreen('screen-menu')">🏠 Main Menu</button>
+      <button class="btn btn-secondary" onclick="showScreen('screen-scores')">🏆 Leaderboard</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     JAVASCRIPT
+     ============================================================ -->
+<script>
+// =====================================================
+// TEACHER EDITABLE CONTENT AREA
+// =====================================================
+// Change questions, answers, hints, scoring, and timer below.
+// Each level has a 'type': 'match', 'sequence', or 'category'
+// =====================================================
+
+const TEACHER_CONFIG = {
+
+  // Timer per level in seconds (180 = 3 minutes)
+  TIMER_SECONDS: 180,
+
+  // Points awarded for a correct answer
+  POINTS_CORRECT: 20,
+
+  // Points deducted when a hint is used
+  POINTS_HINT_PENALTY: 5,
+
+  // Maximum time-bonus points (awarded proportionally based on remaining time)
+  POINTS_TIME_BONUS_MAX: 30,
+
+  // Achievement thresholds (score ranges)
+  ACHIEVEMENTS: [
+    { min: 180, title: "🚀 Master Scientist" },
+    { min: 120, title: "🔬 Lab Innovator" },
+    { min: 0,   title: "🌱 STEM Explorer" },
+  ],
+
+  // -------------------------------------------------------
+  // LEVEL DATA
+  // -------------------------------------------------------
+  levels: [
+
+    // ===================== LEVEL 1 – VOCABULARY MATCH =====================
+    {
+      id: 1,
+      title: "STEM Vocabulary Match",
+      subtitle: "Drag each term to its correct definition",
+      type: "match",           // type must be: 'match', 'sequence', or 'category'
+      icon: "🔤",
+      questions: [
+        {
+          // Each 'pairs' contains { term, definition, hint }
+          pairs: [
+            { term: "Science",     definition: "The systematic study of the natural world through observation and experiment", hint: "Think: lab coats and microscopes!" },
+            { term: "Technology",  definition: "The application of scientific knowledge to solve practical problems using tools", hint: "Computers, gadgets, and digital tools!" },
+            { term: "Engineering", definition: "The design and building of structures, machines, or systems to solve problems", hint: "Bridges, robots, and blueprints!" },
+          ]
+        },
+        {
+          pairs: [
+            { term: "Mathematics", definition: "The study of numbers, shapes, patterns, and logical reasoning", hint: "Equations, graphs, and calculations!" },
+            { term: "Inquiry",     definition: "An investigative process of asking questions and seeking answers through evidence", hint: "Always asking 'Why?' and 'How?'" },
+            { term: "Hypothesis",  definition: "A testable prediction or educated guess made before conducting an experiment", hint: "An 'If…then…' statement!" },
+          ]
+        },
+        {
+          pairs: [
+            { term: "Experiment",  definition: "A controlled procedure carried out to test a hypothesis and collect data", hint: "Variables, controls, and results!" },
+            { term: "Data",        definition: "Information collected through observation, measurement, or research", hint: "Numbers and facts from your test!" },
+            { term: "Conclusion",  definition: "A judgment reached after analyzing data and evidence from an experiment", hint: "Your final answer based on results!" },
+          ]
+        }
+      ]
+    },
+
+    // ===================== LEVEL 2 – SEQUENCE PUZZLE =====================
+    {
+      id: 2,
+      title: "Laboratory Procedure Puzzle",
+      subtitle: "Arrange the laboratory steps in the correct order",
+      type: "sequence",
+      icon: "⚗️",
+      questions: [
+        {
+          label: "Scientific Method Steps",
+          hint: "Science always starts with a question!",
+          correctOrder: [
+            "Identify the Problem / Question",
+            "Conduct Background Research",
+            "Form a Hypothesis",
+            "Design and Conduct Experiment",
+            "Collect and Analyze Data",
+            "Draw Conclusions"
+          ]
+        },
+        {
+          label: "Lab Safety Protocol",
+          hint: "Safety first, then the experiment!",
+          correctOrder: [
+            "Read all instructions before beginning",
+            "Put on safety goggles and protective gear",
+            "Prepare your materials and workspace",
+            "Conduct the experiment carefully",
+            "Record all observations immediately",
+            "Clean up and store materials properly"
+          ]
+        },
+        {
+          label: "Engineering Design Process",
+          hint: "Designers always define the problem first!",
+          correctOrder: [
+            "Define the Problem",
+            "Research and Brainstorm Solutions",
+            "Select the Best Solution",
+            "Build a Prototype",
+            "Test and Evaluate the Prototype",
+            "Communicate and Improve the Design"
+          ]
+        }
+      ]
+    },
+
+    // ===================== LEVEL 3 – CATEGORY CHALLENGE =====================
+    {
+      id: 3,
+      title: "STEM Integration Challenge",
+      subtitle: "Sort each classroom activity into the correct STEM category",
+      type: "category",
+      icon: "🧩",
+      questions: [
+        {
+          hint: "Think about what skill each activity primarily develops!",
+          items: [
+            { text: "Observing a plant cell under a microscope", category: "S" },
+            { text: "Programming a robot to navigate a maze", category: "T" },
+            { text: "Building a bridge from popsicle sticks", category: "E" },
+            { text: "Calculating the area of the school garden", category: "M" },
+            { text: "Dissecting a frog to study anatomy", category: "S" },
+            { text: "Using spreadsheets to graph temperature data", category: "T" },
+          ]
+        },
+        {
+          hint: "Match the skill to the STEM field!",
+          items: [
+            { text: "Designing a water filtration system", category: "E" },
+            { text: "Measuring rainfall in millimeters each day", category: "M" },
+            { text: "Classifying rocks by mineral composition", category: "S" },
+            { text: "Coding a weather app in Scratch", category: "T" },
+            { text: "Creating a blueprint for a solar-powered house", category: "E" },
+            { text: "Using ratios to scale up a recipe", category: "M" },
+          ]
+        },
+        {
+          hint: "Each STEM letter represents a different discipline!",
+          items: [
+            { text: "Testing which material absorbs the most sound", category: "S" },
+            { text: "Using a 3D printer to create a model", category: "T" },
+            { text: "Constructing a model earthquake-proof building", category: "E" },
+            { text: "Graphing the speed of toy cars on different surfaces", category: "M" },
+            { text: "Investigating how light affects plant growth", category: "S" },
+            { text: "Writing code to sort a list of numbers", category: "T" },
+          ]
+        }
+      ]
+    }
+  ]
+};
+
+// =====================================================
+// END OF TEACHER EDITABLE CONTENT AREA
+// =====================================================
+
+// -------------------------------------------------------
+// GAME STATE
+// -------------------------------------------------------
+const state = {
+  currentLevel: 0,
+  currentQuestion: 0,
+  score: 0,
+  totalCorrect: 0,
+  totalAttempts: 0,
+  timerSeconds: TEACHER_CONFIG.TIMER_SECONDS,
+  timerInterval: null,
+  levelStartTime: null,
+  hintUsedThisQ: false,
+  dragItem: null,
+  touchDragClone: null,
+};
+
+// -------------------------------------------------------
+// PARTICLE BACKGROUND
+// -------------------------------------------------------
+(function initParticles() {
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
+  resize();
+  window.addEventListener('resize', resize);
+  for (let i = 0; i < 60; i++) {
+    particles.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 2 + 0.5,
+      dx: (Math.random() - 0.5) * 0.4,
+      dy: (Math.random() - 0.5) * 0.4,
+      alpha: Math.random() * 0.5 + 0.1,
+      color: Math.random() > 0.5 ? '0,200,255' : '0,255,170'
+    });
+  }
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${p.color},${p.alpha})`;
+      ctx.fill();
+      p.x += p.dx; p.y += p.dy;
+      if (p.x < 0 || p.x > canvas.width) p.dx *= -1;
+      if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// -------------------------------------------------------
+// SCREEN NAVIGATION
+// -------------------------------------------------------
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id === 'screen-scores') renderScoreHistory();
+}
+
+// -------------------------------------------------------
+// TIMER
+// -------------------------------------------------------
+function startTimer() {
+  clearInterval(state.timerInterval);
+  state.timerSeconds = TEACHER_CONFIG.TIMER_SECONDS;
+  updateTimerDisplay();
+  state.timerInterval = setInterval(() => {
+    state.timerSeconds--;
+    updateTimerDisplay();
+    if (state.timerSeconds <= 0) {
+      clearInterval(state.timerInterval);
+      showToast("⏰ Time's up!", 'incorrect');
+      setTimeout(endGame, 1200);
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const el = document.getElementById('hud-timer');
+  const m = Math.floor(state.timerSeconds / 60);
+  const s = state.timerSeconds % 60;
+  el.textContent = `${m}:${s.toString().padStart(2,'0')}`;
+  el.className = 'hud-value hud-timer';
+  if (state.timerSeconds <= 30) el.classList.add('danger');
+  else if (state.timerSeconds <= 60) el.classList.add('warning');
+}
+
+function getTimeBonus() {
+  const ratio = state.timerSeconds / TEACHER_CONFIG.TIMER_SECONDS;
+  return Math.round(ratio * TEACHER_CONFIG.POINTS_TIME_BONUS_MAX);
+}
+
+// -------------------------------------------------------
+// GAME FLOW
+// -------------------------------------------------------
+function startGame() {
+  state.currentLevel = 0;
+  state.currentQuestion = 0;
+  state.score = 0;
+  state.totalCorrect = 0;
+  state.totalAttempts = 0;
+  showScreen('game-screen');
+  loadLevel();
+}
+
+function loadLevel() {
+  startTimer();
+  state.levelStartTime = Date.now();
+  updateHUD();
+  loadQuestion();
+}
+
+function loadQuestion() {
+  state.hintUsedThisQ = false;
+  updateHUD();
+  const level = TEACHER_CONFIG.levels[state.currentLevel];
+  const question = level.questions[state.currentQuestion];
+  const gameArea = document.getElementById('game-area');
+  gameArea.innerHTML = '';
+
+  if (level.type === 'match')    renderMatchQuestion(question, level);
+  if (level.type === 'sequence') renderSequenceQuestion(question, level);
+  if (level.type === 'category') renderCategoryQuestion(question, level);
+}
+
+function updateHUD() {
+  const level = TEACHER_CONFIG.levels[state.currentLevel];
+  document.getElementById('hud-level').textContent = level ? level.id : '';
+  document.getElementById('hud-question').textContent = `${state.currentQuestion + 1} / ${TEACHER_CONFIG.levels[state.currentLevel]?.questions.length || 3}`;
+  document.getElementById('hud-score').textContent = state.score;
+  // Progress bar
+  const totalQ = TEACHER_CONFIG.levels.length * 3;
+  const doneQ = state.currentLevel * 3 + state.currentQuestion;
+  document.getElementById('progress-bar').style.width = `${(doneQ / totalQ) * 100}%`;
+}
+
+function nextQuestion() {
+  state.currentQuestion++;
+  const level = TEACHER_CONFIG.levels[state.currentLevel];
+  if (state.currentQuestion >= level.questions.length) {
+    // Level complete
+    state.currentQuestion = 0;
+    state.currentLevel++;
+    if (state.currentLevel >= TEACHER_CONFIG.levels.length) {
+      clearInterval(state.timerInterval);
+      setTimeout(endGame, 600);
+    } else {
+      showLevelTransition();
+    }
+  } else {
+    setTimeout(loadQuestion, 500);
+  }
+}
+
+function showLevelTransition() {
+  clearInterval(state.timerInterval);
+  const nextLvl = TEACHER_CONFIG.levels[state.currentLevel];
+  document.getElementById('transition-title').textContent = `${nextLvl.icon} Level ${nextLvl.id}: ${nextLvl.title}`;
+  document.getElementById('transition-sub').textContent = nextLvl.subtitle;
+  const overlay = document.getElementById('level-transition');
+  overlay.classList.add('active');
+  spawnConfetti();
+  setTimeout(() => {
+    overlay.classList.remove('active');
+    loadLevel();
+  }, 2600);
+}
+
+function pauseToMenu() {
+  clearInterval(state.timerInterval);
+  showScreen('screen-menu');
+}
+
+// -------------------------------------------------------
+// LEVEL 1 – MATCH RENDER
+// -------------------------------------------------------
+function renderMatchQuestion(question, level) {
+  const gameArea = document.getElementById('game-area');
+
+  // Question card
+  const qCard = document.createElement('div');
+  qCard.className = 'question-card';
+  qCard.innerHTML = `
+    <div class="question-num">${level.icon} Level ${level.id} · Question ${state.currentQuestion + 1}</div>
+    <div class="question-text">${level.subtitle}</div>
+    <button class="hint-btn" onclick="showHint(this,'${escapeStr(question.pairs[0].hint)}')">💡 Show Hint</button>
+    <div class="hint-text" style="display:none;"></div>
+  `;
+  gameArea.appendChild(qCard);
+
+  // Drag pool (shuffled terms)
+  const terms = shuffleArr([...question.pairs.map(p => p.term)]);
+  const pool = document.createElement('div');
+  pool.className = 'drag-pool';
+  pool.id = 'drag-pool';
+  terms.forEach(term => {
+    const item = createDragItem(term);
+    pool.appendChild(item);
+  });
+  gameArea.appendChild(pool);
+
+  // Drop zones (definitions)
+  const zonesWrap = document.createElement('div');
+  zonesWrap.className = 'drop-zones';
+  question.pairs.forEach(pair => {
+    const zone = document.createElement('div');
+    zone.className = 'drop-zone';
+    zone.dataset.answer = pair.term;
+    zone.innerHTML = `<div class="drop-zone-label">${pair.definition}</div>`;
+    addDropZoneListeners(zone);
+    zonesWrap.appendChild(zone);
+  });
+  gameArea.appendChild(zonesWrap);
+
+  // Check button
+  const checkBtn = createCheckButton(() => checkMatchAnswer(question, zonesWrap));
+  gameArea.appendChild(checkBtn);
+}
+
+function checkMatchAnswer(question, zonesWrap) {
+  let allCorrect = true;
+  let allFilled = true;
+  zonesWrap.querySelectorAll('.drop-zone').forEach(zone => {
+    const placed = zone.querySelector('.placed-item');
+    if (!placed) { allFilled = false; return; }
+    const isCorrect = placed.textContent.trim() === zone.dataset.answer;
+    if (!isCorrect) allCorrect = false;
+    zone.classList.add(isCorrect ? 'correct-zone' : 'incorrect-zone');
+    if (isCorrect) placed.classList.add('correct-anim');
+  });
+  if (!allFilled) { showToast('⚠️ Fill all zones first!', 'incorrect'); return; }
+  state.totalAttempts++;
+  if (allCorrect) {
+    state.totalCorrect++;
+    state.score += TEACHER_CONFIG.POINTS_CORRECT;
+    showToast('✅ Correct! Well done!', 'correct');
+    updateHUD();
+    setTimeout(nextQuestion, 900);
+  } else {
+    showToast('❌ Try again!', 'incorrect');
+    // Reset wrong zones after delay
+    setTimeout(() => {
+      zonesWrap.querySelectorAll('.drop-zone.incorrect-zone').forEach(zone => {
+        zone.classList.remove('incorrect-zone');
+        const placed = zone.querySelector('.placed-item');
+        if (placed) {
+          // Return item to pool
+          const pool = document.getElementById('drag-pool');
+          const newItem = createDragItem(placed.textContent);
+          pool.appendChild(newItem);
+          placed.remove();
+        }
+      });
+      zonesWrap.querySelectorAll('.drop-zone.correct-zone').forEach(zone => {
+        zone.classList.remove('correct-zone');
+      });
+    }, 800);
+  }
+}
+
+// -------------------------------------------------------
+// LEVEL 2 – SEQUENCE RENDER
+// -------------------------------------------------------
+function renderSequenceQuestion(question, level) {
+  const gameArea = document.getElementById('game-area');
+
+  const qCard = document.createElement('div');
+  qCard.className = 'question-card';
+  qCard.innerHTML = `
+    <div class="question-num">${level.icon} Level ${level.id} · Question ${state.currentQuestion + 1}</div>
+    <div class="question-text">${question.label}</div>
+    <button class="hint-btn" onclick="showHint(this,'${escapeStr(question.hint)}')">💡 Show Hint</button>
+    <div class="hint-text" style="display:none;"></div>
+  `;
+  gameArea.appendChild(qCard);
+
+  // Shuffled draggable items
+  const shuffled = shuffleArr([...question.correctOrder]);
+  const pool = document.createElement('div');
+  pool.className = 'drag-pool';
+  pool.id = 'drag-pool';
+  shuffled.forEach(step => {
+    const item = createDragItem(step);
+    pool.appendChild(item);
+  });
+  gameArea.appendChild(pool);
+
+  // Sequence slots
+  const seqList = document.createElement('div');
+  seqList.className = 'sequence-list';
+  question.correctOrder.forEach((_, i) => {
+    const slot = document.createElement('div');
+    slot.className = 'sequence-slot';
+    slot.dataset.index = i;
+    slot.innerHTML = `<span class="slot-num">${i + 1}.</span><span class="placed-item" style="color:var(--text-secondary);font-size:0.8rem;">Drop step here…</span>`;
+    addSequenceSlotListeners(slot);
+    seqList.appendChild(slot);
+  });
+  gameArea.appendChild(seqList);
+
+  const checkBtn = createCheckButton(() => checkSequenceAnswer(question, seqList));
+  gameArea.appendChild(checkBtn);
+}
+
+function addSequenceSlotListeners(slot) {
+  slot.addEventListener('dragover', e => { e.preventDefault(); slot.classList.add('drag-over'); });
+  slot.addEventListener('dragleave', () => slot.classList.remove('drag-over'));
+  slot.addEventListener('drop', e => {
+    e.preventDefault();
+    slot.classList.remove('drag-over');
+    if (!state.dragItem) return;
+    const existingText = slot.querySelector('.placed-item')?.dataset?.original;
+    if (existingText) {
+      // Return existing to pool
+      const pool = document.getElementById('drag-pool');
+      pool.appendChild(createDragItem(existingText));
+    }
+    const placedEl = document.createElement('span');
+    placedEl.className = 'placed-item';
+    placedEl.textContent = state.dragItem.textContent;
+    placedEl.dataset.original = state.dragItem.textContent;
+    slot.querySelector('.placed-item')?.remove();
+    slot.appendChild(placedEl);
+    state.dragItem.classList.add('placed');
+    state.dragItem = null;
+  });
+  // Touch
+  slot.addEventListener('touchend', e => {
+    e.preventDefault();
+    handleTouchDrop(slot, (val) => {
+      const existingText = slot.querySelector('.placed-item')?.dataset?.original;
+      if (existingText) {
+        const pool = document.getElementById('drag-pool');
+        pool.appendChild(createDragItem(existingText));
+      }
+      slot.querySelector('.placed-item')?.remove();
+      const placedEl = document.createElement('span');
+      placedEl.className = 'placed-item';
+      placedEl.textContent = val;
+      placedEl.dataset.original = val;
+      slot.appendChild(placedEl);
+    });
+  });
+}
+
+function checkSequenceAnswer(question, seqList) {
+  const slots = seqList.querySelectorAll('.sequence-slot');
+  let allFilled = true;
+  let allCorrect = true;
+  slots.forEach((slot, i) => {
+    const placed = slot.querySelector('.placed-item')?.dataset?.original;
+    if (!placed) { allFilled = false; return; }
+    const isCorrect = placed === question.correctOrder[i];
+    if (!isCorrect) allCorrect = false;
+    slot.style.borderColor = isCorrect ? 'var(--accent-green)' : 'var(--accent-red)';
+    slot.style.background = isCorrect ? 'rgba(0,255,170,0.06)' : 'rgba(255,68,102,0.06)';
+  });
+  if (!allFilled) { showToast('⚠️ Fill all steps first!', 'incorrect'); return; }
+  state.totalAttempts++;
+  if (allCorrect) {
+    state.totalCorrect++;
+    state.score += TEACHER_CONFIG.POINTS_CORRECT;
+    showToast('✅ Perfect sequence!', 'correct');
+    updateHUD();
+    setTimeout(nextQuestion, 900);
+  } else {
+    showToast('❌ Check your order!', 'incorrect');
+    setTimeout(() => {
+      slots.forEach(slot => {
+        slot.style.borderColor = '';
+        slot.style.background = '';
+        const placed = slot.querySelector('.placed-item');
+        if (placed && slot.style.borderColor !== 'var(--accent-green)') {
+          const pool = document.getElementById('drag-pool');
+          pool.appendChild(createDragItem(placed.dataset.original));
+          placed.remove();
+          const placeholder = document.createElement('span');
+          placeholder.className = 'placed-item';
+          placeholder.style.color = 'var(--text-secondary)';
+          placeholder.style.fontSize = '0.8rem';
+          placeholder.textContent = 'Drop step here…';
+          slot.appendChild(placeholder);
+        }
+      });
+      // Reset all slots
+      slots.forEach(slot => {
+        slot.style.borderColor = '';
+        slot.style.background = '';
+        const placed = slot.querySelector('.placed-item');
+        if (placed && placed.dataset.original) {
+          const pool = document.getElementById('drag-pool');
+          pool.appendChild(createDragItem(placed.dataset.original));
+          placed.remove();
+          const ph = document.createElement('span');
+          ph.className='placed-item'; ph.style.color='var(--text-secondary)'; ph.style.fontSize='0.8rem'; ph.textContent='Drop step here…';
+          slot.appendChild(ph);
+        }
+      });
+    }, 900);
+  }
+}
+
+// -------------------------------------------------------
+// LEVEL 3 – CATEGORY RENDER
+// -------------------------------------------------------
+const CAT_META = {
+  S: { label: "🔬 Science",     cls: "cat-S" },
+  T: { label: "💻 Technology",  cls: "cat-T" },
+  E: { label: "⚙️ Engineering", cls: "cat-E" },
+  M: { label: "📐 Mathematics", cls: "cat-M" },
+};
+
+function renderCategoryQuestion(question, level) {
+  const gameArea = document.getElementById('game-area');
+
+  const qCard = document.createElement('div');
+  qCard.className = 'question-card';
+  qCard.innerHTML = `
+    <div class="question-num">${level.icon} Level ${level.id} · Question ${state.currentQuestion + 1}</div>
+    <div class="question-text">${level.subtitle}</div>
+    <button class="hint-btn" onclick="showHint(this,'${escapeStr(question.hint)}')">💡 Show Hint</button>
+    <div class="hint-text" style="display:none;"></div>
+  `;
+  gameArea.appendChild(qCard);
+
+  // Drag pool
+  const shuffled = shuffleArr([...question.items]);
+  const pool = document.createElement('div');
+  pool.className = 'drag-pool';
+  pool.id = 'drag-pool';
+  shuffled.forEach(item => {
+    const el = createDragItem(item.text, item.category);
+    pool.appendChild(el);
+  });
+  gameArea.appendChild(pool);
+
+  // Category zones
+  const grid = document.createElement('div');
+  grid.className = 'category-grid';
+  ['S','T','E','M'].forEach(cat => {
+    const meta = CAT_META[cat];
+    const zone = document.createElement('div');
+    zone.className = `category-zone ${meta.cls}`;
+    zone.dataset.cat = cat;
+    zone.innerHTML = `<div class="category-zone-title">${meta.label}</div>`;
+    addCategoryZoneListeners(zone);
+    grid.appendChild(zone);
+  });
+  gameArea.appendChild(grid);
+
+  const checkBtn = createCheckButton(() => checkCategoryAnswer(question, grid));
+  gameArea.appendChild(checkBtn);
+}
+
+function addCategoryZoneListeners(zone) {
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    if (!state.dragItem) return;
+    const chip = document.createElement('div');
+    chip.className = `category-chip`;
+    chip.textContent = state.dragItem.textContent;
+    chip.dataset.answer = state.dragItem.dataset.answer;
+    chip.dataset.originalText = state.dragItem.textContent;
+    zone.appendChild(chip);
+    state.dragItem.classList.add('placed');
+    state.dragItem = null;
+  });
+  zone.addEventListener('touchend', e => {
+    e.preventDefault();
+    handleTouchDrop(zone, (val, answerCat) => {
+      const chip = document.createElement('div');
+      chip.className = 'category-chip';
+      chip.textContent = val;
+      chip.dataset.answer = answerCat;
+      zone.appendChild(chip);
+    });
+  });
+}
+
+function checkCategoryAnswer(question, grid) {
+  const zones = grid.querySelectorAll('.category-zone');
+  let placedCount = 0;
+  zones.forEach(zone => {
+    placedCount += zone.querySelectorAll('.category-chip').length;
+  });
+  if (placedCount < question.items.length) { showToast('⚠️ Place all items first!', 'incorrect'); return; }
+
+  let allCorrect = true;
+  zones.forEach(zone => {
+    const zoneCat = zone.dataset.cat;
+    zone.querySelectorAll('.category-chip').forEach(chip => {
+      const isCorrect = chip.dataset.answer === zoneCat;
+      if (!isCorrect) allCorrect = false;
+      chip.style.outline = isCorrect ? '2px solid var(--accent-green)' : '2px solid var(--accent-red)';
+    });
+  });
+
+  state.totalAttempts++;
+  if (allCorrect) {
+    state.totalCorrect++;
+    state.score += TEACHER_CONFIG.POINTS_CORRECT;
+    showToast('✅ Perfectly sorted!', 'correct');
+    updateHUD();
+    setTimeout(nextQuestion, 900);
+  } else {
+    showToast('❌ Some are in the wrong category!', 'incorrect');
+    setTimeout(() => {
+      // Reset wrong chips
+      zones.forEach(zone => {
+        zone.querySelectorAll('.category-chip').forEach(chip => {
+          if (chip.dataset.answer !== zone.dataset.cat) {
+            const pool = document.getElementById('drag-pool');
+            pool.appendChild(createDragItem(chip.dataset.originalText || chip.textContent, chip.dataset.answer));
+            chip.remove();
+          } else {
+            chip.style.outline = '';
+          }
+        });
+      });
+    }, 900);
+  }
+}
+
+// -------------------------------------------------------
+// SHARED HELPERS
+// -------------------------------------------------------
+function createDragItem(text, answerCat) {
+  const el = document.createElement('div');
+  el.className = 'drag-item';
+  el.textContent = text;
+  el.draggable = true;
+  if (answerCat) el.dataset.answer = answerCat;
+
+  // Desktop drag
+  el.addEventListener('dragstart', e => {
+    state.dragItem = el;
+    setTimeout(() => el.classList.add('dragging'), 0);
+    e.dataTransfer.setData('text/plain', text);
+  });
+  el.addEventListener('dragend', () => {
+    el.classList.remove('dragging');
+    if (!el.classList.contains('placed')) state.dragItem = null;
+  });
+
+  // Touch drag
+  el.addEventListener('touchstart', e => {
+    state.dragItem = el;
+    const touch = e.touches[0];
+    const clone = el.cloneNode(true);
+    clone.style.cssText = `position:fixed;left:${touch.clientX-60}px;top:${touch.clientY-20}px;opacity:0.8;pointer-events:none;z-index:999;`;
+    document.body.appendChild(clone);
+    state.touchDragClone = clone;
+  }, { passive: true });
+
+  el.addEventListener('touchmove', e => {
+    if (!state.touchDragClone) return;
+    const touch = e.touches[0];
+    state.touchDragClone.style.left = `${touch.clientX-60}px`;
+    state.touchDragClone.style.top = `${touch.clientY-20}px`;
+    // Highlight drop zone under finger
+    document.querySelectorAll('.drop-zone, .sequence-slot, .category-zone').forEach(z => z.classList.remove('drag-over'));
+    const el2 = document.elementFromPoint(touch.clientX, touch.clientY);
+    const zone = el2?.closest('.drop-zone, .sequence-slot, .category-zone');
+    if (zone) zone.classList.add('drag-over');
+  }, { passive: true });
+
+  el.addEventListener('touchend', e => {
+    if (state.touchDragClone) { state.touchDragClone.remove(); state.touchDragClone = null; }
+    const touch = e.changedTouches[0];
+    const zone = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.drop-zone, .sequence-slot, .category-zone');
+    document.querySelectorAll('.drop-zone, .sequence-slot, .category-zone').forEach(z => z.classList.remove('drag-over'));
+    if (zone) zone.dispatchEvent(new Event('touchend'));
+  });
+
+  return el;
+}
+
+function handleTouchDrop(zone, callback) {
+  if (!state.dragItem) return;
+  const val = state.dragItem.textContent;
+  const answerCat = state.dragItem.dataset.answer;
+  callback(val, answerCat);
+  state.dragItem.classList.add('placed');
+  state.dragItem = null;
+}
+
+function addDropZoneListeners(zone) {
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    if (!state.dragItem) return;
+    // Return existing item
+    const existing = zone.querySelector('.placed-item');
+    if (existing) {
+      const pool = document.getElementById('drag-pool');
+      const newItem = createDragItem(existing.textContent);
+      pool.appendChild(newItem);
+      existing.remove();
+    }
+    const chip = document.createElement('div');
+    chip.className = 'placed-item';
+    chip.textContent = state.dragItem.textContent;
+    zone.appendChild(chip);
+    state.dragItem.classList.add('placed');
+    state.dragItem = null;
+  });
+  zone.addEventListener('touchend', e => {
+    e.preventDefault();
+    handleTouchDrop(zone, (val) => {
+      const existing = zone.querySelector('.placed-item');
+      if (existing) {
+        const pool = document.getElementById('drag-pool');
+        pool.appendChild(createDragItem(existing.textContent));
+        existing.remove();
+      }
+      const chip = document.createElement('div');
+      chip.className = 'placed-item';
+      chip.textContent = val;
+      zone.appendChild(chip);
+    });
+  });
+}
+
+function createCheckButton(callback) {
+  const btn = document.createElement('button');
+  btn.className = 'check-btn';
+  btn.textContent = '✓ Check Answer';
+  btn.addEventListener('click', callback);
+  return btn;
+}
+
+function showHint(btn, hintText) {
+  if (!state.hintUsedThisQ) {
+    state.score = Math.max(0, state.score - TEACHER_CONFIG.POINTS_HINT_PENALTY);
+    state.hintUsedThisQ = true;
+    updateHUD();
+    showToast(`💡 Hint used (-${TEACHER_CONFIG.POINTS_HINT_PENALTY} pts)`, 'incorrect');
+  }
+  const hintEl = btn.nextElementSibling;
+  hintEl.textContent = `💡 Hint: ${hintText}`;
+  hintEl.style.display = 'block';
+  btn.style.display = 'none';
+}
+
+function showToast(msg, type) {
+  const toast = document.getElementById('feedback-toast');
+  toast.textContent = msg;
+  toast.className = `feedback-toast ${type} show`;
+  clearTimeout(toast._timeout);
+  toast._timeout = setTimeout(() => toast.classList.remove('show'), 2000);
+}
+
+function shuffleArr(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function escapeStr(str) {
+  return (str || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+}
+
+// -------------------------------------------------------
+// END GAME
+// -------------------------------------------------------
+function endGame() {
+  clearInterval(state.timerInterval);
+  const timeBonus = getTimeBonus();
+  state.score += timeBonus;
+  const totalQ = TEACHER_CONFIG.levels.reduce((s, l) => s + l.questions.length, 0);
+  const accuracy = Math.round((state.totalCorrect / Math.max(state.totalAttempts, 1)) * 100);
+  const achievement = TEACHER_CONFIG.ACHIEVEMENTS.find(a => state.score >= a.min)?.title || '🌱 STEM Explorer';
+
+  document.getElementById('end-score').textContent = state.score;
+  document.getElementById('end-accuracy').textContent = `${accuracy}%`;
+  document.getElementById('end-time-bonus').textContent = `+${timeBonus}`;
+  document.getElementById('end-correct').textContent = `${state.totalCorrect}/${totalQ}`;
+  document.getElementById('end-achievement').textContent = achievement;
+
+  saveScore({ score: state.score, accuracy, achievement, date: new Date().toLocaleDateString() });
+  spawnConfetti();
+  showScreen('screen-end');
+}
+
+// -------------------------------------------------------
+// SCORE HISTORY (localStorage)
+// -------------------------------------------------------
+function saveScore(entry) {
+  try {
+    const history = JSON.parse(localStorage.getItem('stemlab_scores') || '[]');
+    history.unshift(entry);
+    if (history.length > 10) history.pop();
+    localStorage.setItem('stemlab_scores', JSON.stringify(history));
+  } catch(e) { console.warn('localStorage not available'); }
+}
+
+function renderScoreHistory() {
+  const el = document.getElementById('score-history-content');
+  try {
+    const history = JSON.parse(localStorage.getItem('stemlab_scores') || '[]');
+    if (!history.length) { el.innerHTML = '<div class="no-scores">No scores yet. Play a game first!</div>'; return; }
+    el.innerHTML = `<table class="score-table">
+      <thead><tr><th>#</th><th>Score</th><th>Accuracy</th><th>Achievement</th><th>Date</th></tr></thead>
+      <tbody>${history.map((h,i) => `<tr>
+        <td>${i+1}</td>
+        <td style="color:var(--accent-green);font-family:var(--font-display);">${h.score}</td>
+        <td>${h.accuracy}%</td>
+        <td>${h.achievement}</td>
+        <td>${h.date}</td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+  } catch(e) { el.innerHTML = '<div class="no-scores">Unable to load scores.</div>'; }
+}
+
+function clearScores() {
+  if (confirm('Clear all score history?')) {
+    localStorage.removeItem('stemlab_scores');
+    renderScoreHistory();
+  }
+}
+
+// -------------------------------------------------------
+// CONFETTI
+// -------------------------------------------------------
+function spawnConfetti() {
+  const container = document.getElementById('confetti-container');
+  container.innerHTML = '';
+  const colors = ['#00c8ff','#00ffaa','#ffd700','#ff4466','#a855f7','#fff'];
+  for (let i = 0; i < 80; i++) {
+    const piece = document.createElement('div');
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    const size = Math.random() * 10 + 5;
+    const left = Math.random() * 100;
+    const delay = Math.random() * 0.8;
+    const duration = Math.random() * 2 + 2;
+    piece.style.cssText = `
+      position:absolute; width:${size}px; height:${size}px;
+      background:${color}; left:${left}%; top:-20px;
+      border-radius:${Math.random() > 0.5 ? '50%' : '2px'};
+      animation: confettiFall ${duration}s ${delay}s ease-in forwards;
+      opacity:0.9;
+    `;
+    container.appendChild(piece);
+  }
+  // Inject keyframes
+  if (!document.getElementById('confetti-keyframes')) {
+    const style = document.createElement('style');
+    style.id = 'confetti-keyframes';
+    style.textContent = `@keyframes confettiFall {
+      0%   { transform:translateY(0) rotate(0deg); opacity:1; }
+      100% { transform:translateY(110vh) rotate(720deg); opacity:0; }
+    }`;
+    document.head.appendChild(style);
+  }
+  setTimeout(() => { container.innerHTML = ''; }, 4000);
+}
+
+// -------------------------------------------------------
+// KEYBOARD SUPPORT (accessibility)
+// -------------------------------------------------------
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    const game = document.getElementById('game-screen');
+    if (game.classList.contains('active')) pauseToMenu();
+  }
+});
+
+// -------------------------------------------------------
+// INIT
+// -------------------------------------------------------
+// Show menu on load (already done via .active on html)
+</script>
+</body>
+</html>
